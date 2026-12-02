@@ -1,0 +1,86 @@
+{% extends "restaurante/base.html" %}
+{% block title %}Faça seu pedido | Basilio Restaurante{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div><h1 class="h2 mb-1">Faça seu pedido</h1><p class="text-secondary mb-0">Selecione os produtos e acompanhe pelo número do pedido.</p></div>
+  <form method="post" action="{% url 'rastrear_pedido' %}" class="d-flex gap-2">{% csrf_token %}<input class="form-control" name="numero_pedido" placeholder="Número do pedido" value="{{ tracked }}"><button class="btn btn-outline-primary">Rastrear</button></form>
+</div>
+{% if order %}<div class="alert alert-info">Pedido <strong>{{ order.numero_pedido }}</strong> — status: {{ order.status_pedido }} — R$ {{ order.valor|floatformat:2 }}</div>{% endif %}
+<div class="row g-4">
+  <div class="col-lg-5"><div class="card card-body"><h2 class="h5">Cardápio disponível</h2>
+    <div class="list-group list-group-flush">{% for product in products %}<button class="list-group-item list-group-item-action add-product" type="button" data-id="{{ product.pk }}" data-type="{{ product.tipo_venda }}" data-price="{{ product.valor_venda }}">{{ product.nome }} <span class="float-end">R$ {{ product.valor_venda|floatformat:2 }}{% if product.tipo_venda == "PESO" %}/kg{% endif %}</span></button>{% empty %}<div class="text-secondary py-3">Nenhum produto disponível no momento.</div>{% endfor %}</div>
+    <div class="mt-3"><label class="form-label" for="online-amount">Quantidade ou peso (kg)</label><input class="form-control" id="online-amount" type="number" step="0.001" min="0.001" value="1"></div>
+    <button class="btn btn-outline-primary mt-2" id="online-add" type="button">Adicionar selecionado</button>
+    <div id="online-cart" class="mt-3"></div><div class="text-end mt-2">Total: <strong id="online-total">R$ 0,00</strong></div>
+  </div></div>
+  <div class="col-lg-7"><form method="post" action="{% url 'pedido_publico_finalizar' %}" class="card card-body">{% csrf_token %}
+    <input type="hidden" name="itens_json" id="online-items">
+    <h2 class="h5">Dados do pedido</h2>
+    <div class="row g-3">
+      <div class="col-md-6"><label class="form-label">Nome</label><input class="form-control" name="nome" maxlength="150" required></div>
+      <div class="col-md-6"><label class="form-label">Telefone</label><input class="form-control" name="telefone" maxlength="20" required></div>
+      <div class="col-md-6"><label class="form-label">CPF (para fidelidade/cadastro)</label><input class="form-control" name="cpf" maxlength="14"></div>
+      <div class="col-md-6 d-flex align-items-end"><label><input type="checkbox" name="cadastrar"> Cadastrar/atualizar meus dados</label></div>
+      <div class="col-md-6"><label class="form-label">Tipo</label><select class="form-select" name="tipo_pedido" id="order-type"><option value="RETIRADA">Retirada</option><option value="ENTREGA">Entrega</option></select></div>
+      <div class="col-12" id="delivery-address" hidden><label class="form-label">Endereço de entrega</label><textarea class="form-control" name="endereco_entrega" rows="2"></textarea></div>
+      <div class="col-12"><label><input type="checkbox" name="usar_fidelidade"> Usar fidelidade (informe CPF cadastrado)</label></div>
+      <div class="col-md-6"><label class="form-label">Código promocional</label><input class="form-control" name="codigo_promocional" maxlength="50"></div>
+      <div class="col-12"><label class="form-label">Pagamento</label><select class="form-select" name="metodo_pagamento"><option value="DINHEIRO">Dinheiro na retirada/entrega</option><option value="PIX">PIX (indisponível nesta versão)</option><option value="CARTAO">Cartão (indisponível nesta versão)</option></select></div>
+      <div class="col-12"><button class="btn btn-primary">Enviar pedido</button></div>
+    </div>
+  </form></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const cart = [];
+  let selected = null;
+  const amount = document.getElementById("online-amount");
+  const items = document.getElementById("online-items");
+  const cartNode = document.getElementById("online-cart");
+  const totalNode = document.getElementById("online-total");
+  const currency = value => new Intl.NumberFormat("pt-BR", {style: "currency", currency: "BRL"}).format(value);
+  document.querySelectorAll(".add-product").forEach(button => button.addEventListener("click", () => {
+    selected = button;
+    document.querySelectorAll(".add-product").forEach(item => item.classList.remove("active"));
+    button.classList.add("active");
+    amount.value = "1";
+  }));
+  const draw = () => {
+    cartNode.replaceChildren();
+    let total = 0;
+    cart.forEach(item => {
+      const line = document.createElement("div");
+      const value = item.subtotal;
+      total += value;
+      line.textContent = `${item.name}: ${item.amount} ${item.type === "PESO" ? "kg" : "un"} — ${currency(value)}`;
+      cartNode.append(line);
+    });
+    totalNode.textContent = currency(total);
+    items.value = JSON.stringify(cart.map(item => item.payload));
+  };
+  document.getElementById("online-add").addEventListener("click", () => {
+    if (!selected) return;
+    const count = Number(amount.value);
+    if (!Number.isFinite(count) || count <= 0) return;
+    const type = selected.dataset.type;
+    const productId = Number(selected.dataset.id);
+    cart.push({
+      name: selected.textContent.trim(),
+      amount: count,
+      type,
+      subtotal: count * Number(selected.dataset.price),
+      payload: {produto_id: productId, ...(type === "PESO" ? {peso: count} : {quantidade: count})}
+    });
+    draw();
+  });
+  document.getElementById("order-type").addEventListener("change", event => {
+    document.getElementById("delivery-address").hidden = event.target.value !== "ENTREGA";
+  });
+  document.querySelector("form[action$='finalizar/']").addEventListener("submit", event => {
+    if (!cart.length) { event.preventDefault(); alert("Adicione ao menos um produto."); }
+  });
+})();
+</script>
+{% endblock %}

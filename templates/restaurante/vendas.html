@@ -1,0 +1,128 @@
+{% extends "restaurante/base.html" %}
+{% block title %}Nova venda | Basilio Restaurante{% endblock %}
+{% block content %}
+<h1 class="h2 mb-4">Caixa / Nova venda</h1>
+<div class="row g-4">
+  <div class="col-xl-7">
+    <div class="card card-body mb-4">
+      <h2 class="h5">Adicionar produtos</h2>
+      <div class="row g-2 align-items-end">
+        <div class="col-md-6"><label class="form-label">Produto</label>
+          <select class="form-select" id="product-choice"><option value="">Selecione</option>
+          {% for product in products %}<option value="{{ product.pk }}" data-type="{{ product.tipo_venda }}" data-price="{{ product.valor_venda }}">{{ product.nome }} — R$ {{ product.valor_venda|floatformat:2 }}{% if product.tipo_venda == "PESO" %}/kg{% endif %}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col-md-3"><label class="form-label" id="measure-label">Quantidade</label><input class="form-control" id="measure-value" type="number" step="0.001" min="0.001" value="1"></div>
+        <div class="col-md-3"><button class="btn btn-outline-primary w-100" type="button" id="add-item">Adicionar</button></div>
+      </div>
+      <div class="table-responsive mt-3"><table class="table table-sm"><thead><tr><th>Item</th><th>Qtd/Peso</th><th class="text-end">Subtotal</th><th></th></tr></thead><tbody id="cart-rows"><tr><td colspan="4" class="text-secondary">Nenhum item adicionado.</td></tr></tbody></table></div>
+      <div class="text-end fs-5">Total: <strong id="cart-total">R$ 0,00</strong></div>
+    </div>
+    <form method="post" action="{% url 'finalizar_venda' %}" class="card card-body" id="checkout-form">{% csrf_token %}
+      <h2 class="h5">Finalizar venda</h2>
+      <input type="hidden" name="itens_json" class="items-json">
+      <div class="row g-3">
+        <div class="col-md-6"><label class="form-label">Cliente</label><select class="form-select" name="cliente_id"><option value="">Venda sem fidelidade</option>{% for customer in customers %}<option value="{{ customer.pk }}">{{ customer.nome }} — {{ customer.pontos_fidelidade|floatformat:2 }} pontos</option>{% endfor %}</select></div>
+        <div class="col-md-6"><label class="form-label">Pedido aberto</label><select class="form-select" name="venda_aberta_id"><option value="">Venda nova</option>{% for open in open_sales %}<option value="{{ open.pk }}">#{{ open.pk }}{% if open.comanda %} — Comanda {{ open.comanda.nome }}{% endif %} — R$ {{ open.valor_total|floatformat:2 }}</option>{% endfor %}</select></div>
+        <div class="col-md-6"><label class="form-label">Pagamento</label><select class="form-select" name="metodo_pagamento" id="payment-method"><option value="DINHEIRO">Dinheiro</option><option value="CARTAO">Cartão</option><option value="PIX">PIX</option></select></div>
+        <div class="col-md-6" id="received-field"><label class="form-label">Valor recebido</label><input class="form-control" name="valor_recebido" type="number" min="0" step="0.01" value="0"></div>
+        <div class="col-md-6"><label class="form-label">Código promocional</label><input class="form-control" name="codigo_promocional" maxlength="50"></div>
+        <div class="col-12 d-flex gap-3"><label><input type="checkbox" name="fidelidade"> Registrar fidelidade</label><label><input type="checkbox" name="resgatar_fidelidade" value="1"> Resgatar pontos</label></div>
+        <div class="col-12"><button class="btn btn-primary" type="submit">Concluir venda</button></div>
+      </div>
+    </form>
+  </div>
+  <div class="col-xl-5">
+    <form method="post" action="{% url 'abrir_comanda' %}" class="card card-body mb-4">{% csrf_token %}
+      <h2 class="h5">Abrir pedido em comanda</h2><input type="hidden" name="itens_json" class="items-json">
+      <label class="form-label">Comanda</label><select class="form-select mb-3" name="comanda_id" required><option value="">Selecione</option>{% for comanda in comandas %}<option value="{{ comanda.pk }}">{{ comanda.nome }}</option>{% endfor %}</select>
+      <button class="btn btn-outline-primary" type="submit">Abrir com os itens do caixa</button>
+    </form>
+    <form method="post" action="{% url 'salvar_venda_aberta' %}" class="card card-body mb-4">{% csrf_token %}
+      <h2 class="h5">Atualizar pedido em aberto</h2><input type="hidden" name="itens_json" class="items-json">
+      <label class="form-label">Pedido</label><select class="form-select mb-3" name="venda_aberta_id" required><option value="">Selecione</option>{% for open in open_sales %}<option value="{{ open.pk }}">#{{ open.pk }}{% if open.comanda %} — Comanda {{ open.comanda.nome }}{% endif %}</option>{% endfor %}</select>
+      <button class="btn btn-outline-primary" type="submit">Salvar os itens do caixa no pedido</button>
+    </form>
+    <div class="card">
+      <div class="card-header bg-white"><h2 class="h5 mb-0">Pedidos em aberto</h2></div>
+      <div class="list-group list-group-flush">
+        {% for open in open_sales %}
+          <div class="list-group-item">
+            <div class="d-flex justify-content-between"><strong>Pedido #{{ open.pk }}{% if open.comanda %} — {{ open.comanda.nome }}{% endif %}</strong><span>R$ {{ open.valor_total|floatformat:2 }}</span></div>
+            <small class="text-secondary">{% for item in open.itens_venda.all %}{{ item.produto_venda.nome }}{% if item.peso %} ({{ item.peso }} kg){% else %} ({{ item.quantidade }} un){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</small>
+          </div>
+        {% empty %}<div class="list-group-item text-secondary">Nenhum pedido aberto.</div>{% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const cart = [];
+  const choice = document.getElementById("product-choice");
+  const measure = document.getElementById("measure-value");
+  const label = document.getElementById("measure-label");
+  const rows = document.getElementById("cart-rows");
+  const totalNode = document.getElementById("cart-total");
+  const money = value => new Intl.NumberFormat("pt-BR", {style: "currency", currency: "BRL"}).format(value);
+  const render = () => {
+    rows.replaceChildren();
+    let total = 0;
+    cart.forEach((item, index) => {
+      const option = choice.querySelector(`option[value="${item.produto_id}"]`);
+      const subtotal = item.subtotal;
+      total += subtotal;
+      const row = document.createElement("tr");
+      const title = document.createElement("td");
+      title.textContent = option.text.split(" — ")[0];
+      const amount = document.createElement("td");
+      amount.textContent = item.peso ? `${item.peso} kg` : `${item.quantidade} un`;
+      const value = document.createElement("td");
+      value.className = "text-end";
+      value.textContent = money(subtotal);
+      const remove = document.createElement("td");
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "btn btn-sm btn-outline-danger";
+      button.textContent = "Remover";
+      button.addEventListener("click", () => { cart.splice(index, 1); render(); });
+      remove.append(button);
+      row.append(title, amount, value, remove);
+      rows.append(row);
+    });
+    if (!cart.length) rows.innerHTML = '<tr><td colspan="4" class="text-secondary">Nenhum item adicionado.</td></tr>';
+    totalNode.textContent = money(total);
+    document.querySelectorAll(".items-json").forEach(input => {
+      input.value = JSON.stringify(cart.map(({subtotal, ...item}) => item));
+    });
+  };
+  choice.addEventListener("change", () => {
+    const option = choice.selectedOptions[0];
+    label.textContent = option.dataset.type === "PESO" ? "Peso (kg)" : "Quantidade";
+  });
+  document.getElementById("add-item").addEventListener("click", () => {
+    const option = choice.selectedOptions[0];
+    const amount = Number(measure.value);
+    if (!option.value || !Number.isFinite(amount) || amount <= 0) return;
+    const isWeight = option.dataset.type === "PESO";
+    cart.push({
+      produto_id: Number(option.value),
+      ...(isWeight ? {peso: amount} : {quantidade: amount}),
+      subtotal: amount * Number(option.dataset.price)
+    });
+    render();
+  });
+  document.getElementById("payment-method").addEventListener("change", event => {
+    document.getElementById("received-field").hidden = event.target.value !== "DINHEIRO";
+  });
+  document.querySelectorAll("form").forEach(form => form.addEventListener("submit", event => {
+    if (form.querySelector(".items-json") && !cart.length) {
+      event.preventDefault();
+      alert("Adicione ao menos um produto.");
+    }
+  }));
+})();
+</script>
+{% endblock %}

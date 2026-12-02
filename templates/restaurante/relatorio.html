@@ -1,0 +1,16 @@
+{% extends "restaurante/base.html" %}
+{% block title %}Relatórios | Basilio Restaurante{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"><h1 class="h2 mb-0">Relatório de vendas</h1><a class="btn btn-outline-success" href="{% url 'exportar_csv' %}?data_inicio={{ filters.data_inicio }}&data_fim={{ filters.data_fim }}">Exportar CSV</a></div>
+<form method="get" class="row g-2 mb-3">
+  <div class="col-md-3"><label class="form-label">De</label><input class="form-control" type="date" name="data_inicio" value="{{ filters.data_inicio }}"></div>
+  <div class="col-md-3"><label class="form-label">Até</label><input class="form-control" type="date" name="data_fim" value="{{ filters.data_fim }}"></div>
+  <div class="col-md-4"><label class="form-label">Cliente</label><select class="form-select" name="cliente_id"><option value="">Todos</option>{% for customer in customers %}<option value="{{ customer.pk }}" {% if filters.cliente_id == customer.pk|stringformat:"s" %}selected{% endif %}>{{ customer.nome }}</option>{% endfor %}</select></div>
+  <div class="col-md-2 d-flex align-items-end"><button class="btn btn-primary w-100">Filtrar</button></div>
+</form>
+<div class="row g-3 mb-3"><div class="col-md-6"><div class="card card-body"><span class="text-secondary">Vendas</span><strong class="fs-4">{{ count }}</strong></div></div><div class="col-md-6"><div class="card card-body"><span class="text-secondary">Total</span><strong class="fs-4">R$ {{ total|floatformat:2 }}</strong></div></div></div>
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0"><thead><tr><th>Pedido</th><th>Data</th><th>Cliente</th><th>Produto</th><th>Pagamento</th><th class="text-end">Valor</th></tr></thead><tbody>
+{% for sale in sales %}<tr><td>{{ sale.numero_pedido|default:sale.pk }}</td><td>{{ sale.data_venda|date:"d/m/Y H:i" }}</td><td>{{ sale.cliente.nome|default:"-" }}</td><td>{{ sale.produto.nome|default:"-" }}</td><td>{{ sale.metodo_pagamento|default:"-" }}</td><td class="text-end">R$ {{ sale.valor|floatformat:2 }}</td></tr>
+{% empty %}<tr><td colspan="6" class="text-center text-secondary py-4">Nenhuma venda encontrada.</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

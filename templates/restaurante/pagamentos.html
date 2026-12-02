@@ -1,0 +1,23 @@
+{% extends "restaurante/base.html" %}
+{% block title %}Pagamentos | Basilio Restaurante{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-9">
+  <h1 class="h2 mb-2">Integrações de pagamento</h1>
+  <p class="text-secondary">As credenciais ficam na tabela existente de configuração. O checkout online por cartão/PIX não é acionado nesta versão Django.</p>
+  <form method="post" class="card card-body">{% csrf_token %}
+    <div class="row g-3">
+      <div class="col-md-6"><label class="form-label">Integrador</label><select class="form-select" name="integrador">
+        <option value="PAGSEGURO" {% if not config or config.integrador == "PAGSEGURO" %}selected{% endif %}>PagSeguro</option><option value="PAGARME" {% if config.integrador == "PAGARME" %}selected{% endif %}>Pagar.me</option><option value="ASAAS" {% if config.integrador == "ASAAS" %}selected{% endif %}>Asaas</option></select></div>
+      <div class="col-md-6"><label class="form-label">Ambiente</label><select class="form-select" name="ambiente"><option value="SANDBOX" {% if not config or config.ambiente == "SANDBOX" %}selected{% endif %}>Sandbox</option><option value="PRODUCAO" {% if config.ambiente == "PRODUCAO" %}selected{% endif %}>Produção</option></select></div>
+      <div class="col-md-6"><label class="form-label">Token PagSeguro</label><input class="form-control" name="token" value="{{ config.token|default:'' }}" autocomplete="off"></div>
+      <div class="col-md-6"><label class="form-label">Chave pública PagSeguro</label><input class="form-control" name="public_key" value="{{ config.public_key|default:'' }}" autocomplete="off"></div>
+      <div class="col-md-6"><label class="form-label">Token Pagar.me</label><input class="form-control" name="pagarme_token" value="{{ config.pagarme_token|default:'' }}" autocomplete="off"></div>
+      <div class="col-md-6"><label class="form-label">Chave pública Pagar.me</label><input class="form-control" name="pagarme_public_key" value="{{ config.pagarme_public_key|default:'' }}" autocomplete="off"></div>
+      <div class="col-md-6"><label class="form-label">Chave API Asaas</label><input class="form-control" name="asaas_api_key" value="{{ config.asaas_api_key|default:'' }}" autocomplete="off"></div>
+      <div class="col-md-6"><label class="form-label">Webhook</label><input class="form-control" name="webhook_url" value="{{ config.webhook_url|default:'' }}"></div>
+      <div class="col-12"><label><input type="checkbox" name="ativo" {% if config.ativo %}checked{% endif %}> Ativar integração</label></div>
+      <div class="col-12"><button class="btn btn-primary">Salvar configuração</button></div>
+    </div>
+  </form>
+</div></div>
+{% endblock %}

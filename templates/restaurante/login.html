@@ -1,0 +1,25 @@
+{% extends "restaurante/base.html" %}
+{% block title %}Entrar | Basilio Restaurante{% endblock %}
+{% block content %}
+<div class="row justify-content-center align-items-center" style="min-height:75vh">
+  <div class="col-12 col-sm-9 col-md-6 col-lg-4">
+    <div class="card shadow-sm">
+      <div class="card-body p-4">
+        <h1 class="h3 mb-1">Basilio Restaurante</h1>
+        <p class="text-secondary mb-4">Acesse o sistema</p>
+        <form method="post">{% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label" for="email">E-mail</label>
+            <input class="form-control" id="email" name="email" type="email" autocomplete="username" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="senha">Senha</label>
+            <input class="form-control" id="senha" name="senha" type="password" autocomplete="current-password" required>
+          </div>
+          <button class="btn btn-primary w-100" type="submit">Entrar</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

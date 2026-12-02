@@ -1,0 +1,22 @@
+{% extends "restaurante/base.html" %}
+{% block title %}{{ title }} | Basilio Restaurante{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-8">
+<h1 class="h2 mb-4">{{ title }}</h1>
+<form method="post" class="card card-body">{% csrf_token %}
+  {% if not user_record %}
+  <div class="mb-3"><label class="form-label">Nome</label><input class="form-control" name="nome" maxlength="100" required></div>
+  <div class="mb-3"><label class="form-label">E-mail</label><input class="form-control" name="email" type="email" maxlength="150" required></div>
+  <div class="mb-3"><label class="form-label">Senha inicial</label><input class="form-control" name="senha" type="password" minlength="6" required></div>
+  <div class="mb-3"><label><input type="checkbox" name="ativo" checked> Usuário ativo</label></div>
+  {% endif %}
+  <div class="mb-3"><label><input type="checkbox" name="acesso_total" {% if user_record.acesso_total %}checked{% endif %}> Acesso total</label></div>
+  <fieldset class="mb-3"><legend class="fs-6">Módulos permitidos</legend>
+    {% for module, label in modules %}
+    <div class="form-check"><input class="form-check-input" type="checkbox" name="modulos" value="{{ module }}" id="module-{{ module }}" {% if module in selected %}checked{% endif %}><label class="form-check-label" for="module-{{ module }}">{{ label }}</label></div>
+    {% endfor %}
+  </fieldset>
+  <div class="d-flex gap-2"><button class="btn btn-primary">Salvar</button><a class="btn btn-outline-secondary" href="{% url 'usuarios' %}">Cancelar</a></div>
+</form>
+</div></div>
+{% endblock %}

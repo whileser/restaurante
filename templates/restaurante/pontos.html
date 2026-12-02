@@ -1,0 +1,19 @@
+{% extends "restaurante/base.html" %}
+{% block title %}Pontos | Basilio Restaurante{% endblock %}
+{% block content %}
+<h1 class="h2 mb-3">Pontos de fidelidade</h1>
+<p class="text-secondary">Meta atual: {{ goal|floatformat:2 }} ponto(s)</p>
+<form method="get" class="row g-2 mb-3">
+  <div class="col-md-6"><input class="form-control" name="busca" value="{{ search }}" placeholder="Buscar por nome, CPF ou telefone"></div>
+  <div class="col-md-3"><select class="form-select" name="filtro"><option value="">Todos</option><option value="ELEGIVEIS" {% if state == "ELEGIVEIS" %}selected{% endif %}>Elegíveis</option><option value="PENDENTES" {% if state == "PENDENTES" %}selected{% endif %}>Pendentes</option></select></div>
+  <div class="col-auto"><button class="btn btn-outline-primary">Filtrar</button></div>
+</form>
+<div class="card"><div class="table-responsive"><table class="table align-middle mb-0">
+<thead><tr><th>Cliente</th><th>Telefone</th><th>Pontos</th><th>Elegibilidade</th><th></th></tr></thead><tbody>
+{% for customer in customers %}
+<tr><td>{{ customer.nome }}</td><td>{{ customer.telefone }}</td><td>{{ customer.pontos_fidelidade|floatformat:2 }}</td>
+<td>{% if customer.pontos_fidelidade >= goal %}<span class="badge text-bg-success">Elegível</span>{% else %}<span class="badge text-bg-secondary">Pendente</span>{% endif %}</td>
+<td class="text-end">{% if customer.pontos_fidelidade >= goal %}<form method="post" action="{% url 'resgatar_pontos' %}">{% csrf_token %}<input type="hidden" name="cliente_id" value="{{ customer.pk }}"><button class="btn btn-sm btn-primary">Resgatar</button></form>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="5" class="text-center text-secondary py-4">Nenhum cliente encontrado.</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

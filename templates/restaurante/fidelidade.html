@@ -1,0 +1,17 @@
+{% extends "restaurante/base.html" %}
+{% block title %}Fidelidade | Basilio Restaurante{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-8">
+  <h1 class="h2 mb-4">Configuração de fidelidade</h1>
+  <form method="post" class="card card-body">{% csrf_token %}
+    <div class="mb-3"><label class="form-label">Acúmulo</label>
+      <select class="form-select" name="tipo_fidelidade"><option value="QUANTIDADE" {% if not config or config.tipo_fidelidade == "QUANTIDADE" %}selected{% endif %}>Por quantidade de compras</option><option value="VALOR" {% if config.tipo_fidelidade == "VALOR" %}selected{% endif %}>Por valor gasto</option></select>
+    </div>
+    <div class="mb-3"><label class="form-label">Compras necessárias (modo quantidade)</label><input class="form-control" type="number" name="compras_necessarias" min="1" max="1000" value="{{ config.compras_necessarias|default:10 }}"></div>
+    <div class="mb-3"><label class="form-label">Meta de fidelidade</label><input class="form-control" type="number" name="meta_fidelidade" step="0.01" min="0.01" value="{{ config.meta_fidelidade|default:10 }}"></div>
+    <div class="mb-3"><label class="form-label">Modelo do prêmio</label><select class="form-select" name="modelo_premio"><option value="PERCENTUAL" {% if not config or config.modelo_premio == "PERCENTUAL" %}selected{% endif %}>Desconto percentual</option><option value="MEDIA_ULTIMOS_PRATOS" {% if config.modelo_premio == "MEDIA_ULTIMOS_PRATOS" %}selected{% endif %}>Média dos últimos pratos</option></select></div>
+    <div class="mb-3"><label class="form-label">Percentual do prêmio</label><input class="form-control" type="number" name="percentual_premio" min="0" max="100" step="0.01" value="{{ config.percentual_premio|default:'10.00' }}"></div>
+    <button class="btn btn-primary align-self-start">Salvar configuração</button>
+  </form>
+</div></div>
+{% endblock %}

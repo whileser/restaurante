@@ -1,0 +1,33 @@
+{% extends "restaurante/base.html" %}
+{% block title %}{{ title }} | Basilio Restaurante{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-9">
+  <h1 class="h2 mb-4">{{ title }}</h1>
+  <form method="post" class="card card-body">{% csrf_token %}
+    <div class="row g-3">
+      <div class="col-md-8"><label class="form-label">Nome</label><input class="form-control" name="nome" maxlength="150" value="{{ record.nome|default:'' }}" required></div>
+      <div class="col-md-4"><label class="form-label">Código de barras</label><input class="form-control" name="codigo_barras" value="{{ record.codigo_barras|default:'' }}"></div>
+      <div class="col-12"><label class="form-label">Descrição</label><textarea class="form-control" name="descricao" rows="2">{{ record.descricao|default:'' }}</textarea></div>
+      <div class="col-md-4"><label class="form-label">Tipo</label><select class="form-select" name="tipo_venda"><option value="UNIDADE" {% if record.tipo_venda != "PESO" %}selected{% endif %}>Unidade</option><option value="PESO" {% if record.tipo_venda == "PESO" %}selected{% endif %}>Peso</option></select></div>
+      <div class="col-md-4"><label class="form-label">Valor de venda</label><input class="form-control" name="valor_venda" type="number" step="0.01" min="0" value="{{ record.valor_venda|default:'0.00' }}" required></div>
+      <div class="col-md-4"><label class="form-label">Status</label><select class="form-select" name="status"><option value="ATIVO" {% if record.status != "INATIVO" %}selected{% endif %}>Ativo</option><option value="INATIVO" {% if record.status == "INATIVO" %}selected{% endif %}>Inativo</option></select></div>
+      <div class="col-12 d-flex flex-wrap gap-3">
+        <label><input type="checkbox" name="gera_pontos" {% if record.gera_pontos %}checked{% endif %}> Gera pontos</label>
+        <label><input type="checkbox" name="permite_resgate" {% if record.permite_resgate %}checked{% endif %}> Permite resgate</label>
+        <label><input type="checkbox" name="vender_online" {% if record.vender_online %}checked{% endif %}> Disponível online</label>
+      </div>
+    </div>
+    <hr><h2 class="h5">Consumo de estoque por venda</h2>
+    <div id="stock-rows">
+      {% for row in stock_rows %}
+      <div class="row g-2 align-items-center mb-2">
+        <div class="col-md-7"><label class="form-label visually-hidden">Produto do estoque</label><select class="form-select" name="estoque_id"><option value="{{ row.stock.pk }}">{{ row.stock.nome }} (saldo {{ row.stock.quantidade }})</option></select></div>
+        <div class="col-md-5"><input class="form-control" name="quantidade_consumida" type="number" step="0.001" min="0" value="{{ row.quantity }}" placeholder="Quantidade consumida"></div>
+      </div>
+      {% endfor %}
+    </div>
+    <p class="small text-secondary">Selecione o item do estoque a vincular e informe seu consumo. Vínculos são substituídos ao salvar.</p>
+    <div class="d-flex gap-2"><button class="btn btn-primary">Salvar</button><a class="btn btn-outline-secondary" href="{% url 'produtos' %}">Cancelar</a></div>
+  </form>
+</div></div>
+{% endblock %}

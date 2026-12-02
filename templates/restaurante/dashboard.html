@@ -1,0 +1,27 @@
+{% extends "restaurante/base.html" %}
+{% block title %}Início | Basilio Restaurante{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div><h1 class="h2 mb-1">Painel</h1><p class="text-secondary mb-0">Resumo do restaurante</p></div>
+  <a class="btn btn-primary" href="{% url 'vendas' %}"><i class="bi bi-cart3 me-1"></i>Nova venda</a>
+</div>
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3"><div class="card h-100"><div class="card-body"><div class="text-secondary">Clientes</div><div class="fs-3 fw-semibold">{{ customer_count }}</div></div></div></div>
+  <div class="col-sm-6 col-xl-3"><div class="card h-100"><div class="card-body"><div class="text-secondary">Vendas hoje</div><div class="fs-3 fw-semibold">{{ today_count }}</div></div></div></div>
+  <div class="col-sm-6 col-xl-3"><div class="card h-100"><div class="card-body"><div class="text-secondary">Total hoje</div><div class="fs-3 fw-semibold">R$ {{ today_total|floatformat:2 }}</div></div></div></div>
+  <div class="col-sm-6 col-xl-3"><div class="card h-100"><div class="card-body"><div class="text-secondary">Prêmios disponíveis</div><div class="fs-3 fw-semibold">{{ eligible_count }}</div></div></div></div>
+</div>
+<section class="card">
+  <div class="card-header bg-white"><h2 class="h5 mb-0">Vendas recentes</h2></div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead><tr><th>Pedido</th><th>Data</th><th>Cliente</th><th>Produto</th><th class="text-end">Total</th></tr></thead>
+      <tbody>
+      {% for sale in recent_sales %}
+        <tr><td>{{ sale.numero_pedido|default:sale.pk }}</td><td>{{ sale.data_venda|date:"d/m/Y H:i" }}</td><td>{{ sale.cliente.nome|default:"-" }}</td><td>{{ sale.produto.nome|default:"-" }}</td><td class="text-end">R$ {{ sale.valor|floatformat:2 }}</td></tr>
+      {% empty %}<tr><td colspan="5" class="text-center text-secondary py-4">Nenhuma venda registrada.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

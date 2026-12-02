@@ -1,0 +1,22 @@
+{% extends "restaurante/base.html" %}
+{% block title %}{{ title }} | Basilio Restaurante{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-8">
+  <h1 class="h2 mb-4">{{ title }}</h1>
+  <form method="post" class="card card-body">{% csrf_token %}
+    {% for field in fields %}
+      <div class="mb-3">
+        <label class="form-label" for="field-{{ field.name }}">{{ field.label }}</label>
+        {% if field.type == "select" %}
+          <select class="form-select" id="field-{{ field.name }}" name="{{ field.name }}">
+            {% for value, label in field.choices %}<option value="{{ value }}" {% if value == field.value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+        {% else %}
+          <input class="form-control" id="field-{{ field.name }}" name="{{ field.name }}" type="{{ field.type|default:'text' }}" value="{{ field.value|default:'' }}" {% if field.step %}step="{{ field.step }}"{% endif %} {% if field.required %}required{% endif %}>
+        {% endif %}
+      </div>
+    {% endfor %}
+    <div class="d-flex gap-2"><button class="btn btn-primary" type="submit">Salvar</button><a class="btn btn-outline-secondary" href="{% url cancel_url %}">Cancelar</a></div>
+  </form>
+</div></div>
+{% endblock %}

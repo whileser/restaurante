@@ -1,0 +1,46 @@
+{% extends "restaurante/base.html" %}
+{% block title %}{{ title }} | Basilio Restaurante{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h2 mb-0">{{ title }}</h1>
+  <a class="btn btn-primary" href="{% url create_url %}"><i class="bi bi-plus-lg me-1"></i>Novo</a>
+</div>
+<form class="row g-2 mb-3" method="get">
+  <div class="col-md-6"><input class="form-control" name="busca" value="{{ search }}" placeholder="Buscar"></div>
+  {% if status_filter %}
+  <div class="col-md-3"><select class="form-select" name="status"><option value="">Todos os status</option><option value="ATIVO" {% if selected_status == "ATIVO" %}selected{% endif %}>Ativo</option><option value="INATIVO" {% if selected_status == "INATIVO" %}selected{% endif %}>Inativo</option></select></div>
+  {% endif %}
+  <div class="col-auto"><button class="btn btn-outline-primary">Filtrar</button></div>
+</form>
+<div class="card"><div class="table-responsive">
+<table class="table table-hover align-middle mb-0">
+<thead><tr>
+  {% if module == "clientes" %}<th>Nome</th><th>CPF</th><th>Telefone</th><th>Pontos</th><th>Status</th>
+  {% elif module == "estoque" %}<th>Produto</th><th>Quantidade</th><th>Valor de compra</th><th>Validade</th><th>Status</th>
+  {% elif module == "comandas" %}<th>Comanda</th><th>Código de barras</th><th>Status</th>
+  {% elif module == "produtos" %}<th>Produto</th><th>Tipo</th><th>Preço</th><th>Online</th><th>Status</th>{% endif %}
+  <th class="text-end">Ações</th>
+</tr></thead>
+<tbody>
+{% for record in records %}
+<tr>
+  {% if module == "clientes" %}
+    <td>{{ record.nome }}</td><td>{{ record.cpf|default:"-" }}</td><td>{{ record.telefone }}</td><td>{{ record.pontos_fidelidade|floatformat:2 }}</td><td>{{ record.status }}</td>
+  {% elif module == "estoque" %}
+    <td>{{ record.nome }}</td><td>{{ record.quantidade }}</td><td>R$ {{ record.valor_compra|floatformat:2 }}</td><td>{{ record.data_validade|date:"d/m/Y" }}</td><td>{{ record.status }}</td>
+  {% elif module == "comandas" %}
+    <td>{{ record.nome }}</td><td>{{ record.codigo_barras|default:"-" }}</td><td>{{ record.status }}</td>
+  {% elif module == "produtos" %}
+    <td>{{ record.nome }}</td><td>{{ record.tipo_venda }}</td><td>R$ {{ record.valor_venda|floatformat:2 }}</td><td>{% if record.vender_online %}Sim{% else %}Não{% endif %}</td><td>{{ record.status }}</td>
+  {% endif %}
+  <td class="text-end text-nowrap">
+    {% if module == "clientes" %}<a class="btn btn-sm btn-outline-primary" href="{% url 'cliente_editar' record.pk %}">Editar</a>{% if record.status == "ATIVO" %}<form class="d-inline" method="post" action="{% url 'cliente_desativar' record.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Desativar</button></form>{% endif %}
+    {% elif module == "estoque" %}<a class="btn btn-sm btn-outline-primary" href="{% url 'estoque_editar' record.pk %}">Editar</a>{% if record.status == "ATIVO" %}<form class="d-inline" method="post" action="{% url 'estoque_desativar' record.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Desativar</button></form>{% endif %}
+    {% elif module == "comandas" %}<a class="btn btn-sm btn-outline-primary" href="{% url 'comanda_editar' record.pk %}">Editar</a>{% if record.status == "ATIVO" %}<form class="d-inline" method="post" action="{% url 'comanda_desativar' record.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Desativar</button></form>{% endif %}
+    {% elif module == "produtos" %}<a class="btn btn-sm btn-outline-primary" href="{% url 'produto_editar' record.pk %}">Editar</a>{% if record.status == "ATIVO" %}<form class="d-inline" method="post" action="{% url 'produto_desativar' record.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Desativar</button></form>{% endif %}{% endif %}
+  </td>
+</tr>
+{% empty %}<tr><td colspan="7" class="text-center text-secondary py-4">Nenhum registro encontrado.</td></tr>{% endfor %}
+</tbody></table>
+</div></div>
+{% endblock %}

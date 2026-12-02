@@ -1,0 +1,14 @@
+{% extends "restaurante/base.html" %}
+{% block title %}Pedidos online | Basilio Restaurante{% endblock %}
+{% block content %}
+<h1 class="h2 mb-4">Acompanhar pedidos online</h1>
+<div class="card"><div class="table-responsive"><table class="table table-hover align-middle mb-0">
+<thead><tr><th>Pedido</th><th>Cliente</th><th>Contato</th><th>Tipo</th><th>Endereço</th><th>Total</th><th>Status</th><th></th></tr></thead>
+<tbody>{% for order in orders %}
+<tr><td>{{ order.numero_pedido }}</td><td>{{ order.nome_cliente_pedido }}</td><td>{{ order.telefone_cliente_pedido }}</td><td>{{ order.tipo_pedido }}</td><td>{{ order.endereco_entrega|default:"-" }}</td><td>R$ {{ order.valor|floatformat:2 }}</td><td>
+<form method="post" action="{% url 'atualizar_pedido' %}">{% csrf_token %}<input type="hidden" name="pedido_id" value="{{ order.pk }}"><select class="form-select form-select-sm" name="status_pedido">
+{% for value, label in order_statuses %}<option value="{{ value }}" {% if order.status_pedido == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+</select></td><td><button class="btn btn-sm btn-primary">Salvar</button></form></td></tr>
+{% empty %}<tr><td colspan="8" class="text-center text-secondary py-4">Nenhum pedido online.</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% endblock %}
